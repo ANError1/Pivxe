@@ -4,6 +4,29 @@
 
 Worker 端保存 Pixiv refresh token；JSON API 一律 `no-store`。图片代理默认启用，但仅接受 `i.pximg.net` / `s.pximg.net` 的 HTTPS URL、拒绝重定向并将响应限制为 25 MiB 的常见图片类型。
 
+## 特性
+
+- ✅ **模块化架构** - 清晰的代码分层和职责分离
+- ✅ **类型安全** - TypeScript 类型定义支持
+- ✅ **安全优先** - 全面的输入验证和防护机制
+- ✅ **高性能** - Token 缓存、图片缓存和流式处理
+- ✅ **生产就绪** - 完整的测试覆盖和错误处理
+
+## 代码结构
+
+```
+src/
+├── index.js       # 入口文件和错误处理
+├── handler.js     # 主请求处理逻辑
+├── auth.js        # Token 管理和 OAuth 刷新
+├── routes.js      # 路由匹配和参数处理
+├── proxy.js       # 图片代理功能
+├── cors.js        # CORS 和安全响应头
+├── utils.js       # 通用工具函数
+├── constants.js   # 配置常量
+└── types.d.ts     # TypeScript 类型定义
+```
+
 ## 端点
 
 - `GET /healthz`：健康检查
@@ -48,6 +71,18 @@ npm run deploy
 
 可选在 `wrangler.toml` 配置 Workers 原生 `[[ratelimits]]` 绑定，并绑定名称 `RATE_LIMITER`。示例已注释，部署前需配置本账号有效的 namespace id。该限流按 Cloudflare 提供的客户端 IP 应用，不能代替 API Key 或更广泛的滥用防护。
 
+## 开发命令
+
+```bash
+npm run dev          # 本地开发服务器
+npm test             # 运行所有测试
+npm run test:smoke   # 快速烟雾测试
+npm run lint         # 代码检查
+npm run format       # 格式化代码
+npm run check        # 部署前检查
+npm run deploy       # 部署到 Cloudflare
+```
+
 ## 凭据与安全
 
 - 只使用自己有权使用的 Pixiv OAuth 凭据；本项目不提供凭据、不接收 Pixiv 密码，也不实现 OAuth 登录回调。
@@ -58,9 +93,39 @@ npm run deploy
 - 内存中的 OAuth access token 仅在 Worker isolate 内短期复用；并发刷新在单 isolate 内合并。不同 isolate 之间并无全局锁；若高并发下出现刷新风暴，需要 Durable Object 协调。
 - Pixiv API 是非官方且易变的上游。上游账号/地区策略、客户端版本、接口字段调整都可能导致请求失败。
 
+## 安全特性
+
+### 输入验证
+- URL 参数长度限制（≤500 字符）
+- Offset 范围验证（7 位数字内）
+- 路径穿越检测（多种编码方式）
+- IDN/Punycode 域名拒绝
+
+### SSRF 防护
+- 图片代理域名白名单
+- 协议、端口、凭据检查
+- 禁止重定向跟随
+- Content-Type 严格验证
+
+### 资源限制
+- JSON 响应大小限制（8MB API / 64KB OAuth）
+- 图片大小限制（25MB）
+- 流式处理和超时控制
+- 区块超时检测（10 秒）
+
+### 认证安全
+- 恒定时间字符串比较
+- Token 自动刷新和失效处理
+- 并发刷新请求合并
+- 敏感信息过滤
+
 ## 示例
 
 ```bash
 curl https://YOUR_WORKER.workers.dev/api/illust/12345678
 curl -H "Authorization: Bearer YOUR_API_KEY" "https://YOUR_WORKER.workers.dev/api/search/illust?word=初音未来"
 ```
+
+## License
+
+MIT
