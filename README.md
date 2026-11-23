@@ -128,4 +128,4 @@ curl -H "Authorization: Bearer YOUR_API_KEY" "https://YOUR_WORKER.workers.dev/ap
 
 ## License
 
-MIT
+GUN AGPL V3
